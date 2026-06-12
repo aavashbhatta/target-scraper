@@ -11,14 +11,17 @@ states = [
     "arizona",
     "arkansas",
     "california",
+    "colorado",
+    "florida",
+    "georgia",
 ]
 
 def get_db_connection():
     return mysql.connector.connect(
-        host="sql12.freesqldatabase.com",
-        user="sql12830195",
-        password="y9lCbmzAP1",   
-        database="sql12830195"
+        host="localhost",
+        user="root",
+        password="",
+        database="target_scraper"
     )
 
 def insert_city(conn, state, city_name):
@@ -33,6 +36,7 @@ def insert_city(conn, state, city_name):
     )
 
     conn.commit()
+    return cur.rowcount   # 1 = inserted, 0 = duplicate skipped
 
 async def fetch_state(session, state):
     url = BASE_URL.format(state)
@@ -43,7 +47,6 @@ async def fetch_state(session, state):
 
     soup = BeautifulSoup(html, "html.parser")
     cities = soup.select("a.view_cityNameLink__O_Xez")
-
     city_names = [city.get_text(strip=True) for city in cities]
 
     return {
@@ -64,7 +67,9 @@ async def main():
 
     conn = get_db_connection()
 
+    total_processed = 0
     total_inserted = 0
+    total_skipped = 0
 
     for result in results:
         print("\nState:", result["state"])
@@ -72,13 +77,22 @@ async def main():
         print("Cities found:", result["count"])
 
         for city in result["cities"]:
-            insert_city(conn, result["state"], city)
-            total_inserted += 1
-            print("Saved:", city)
+            inserted = insert_city(conn, result["state"], city)
+
+            total_processed += 1
+
+            if inserted == 1:
+                total_inserted += 1
+                print("Inserted:", city)
+            else:
+                total_skipped += 1
+                print("Skipped duplicate:", city)
 
     conn.close()
 
     print("\nDone.")
-    print("Total processed:", total_inserted)
+    print("Total processed:", total_processed)
+    print("New inserted:", total_inserted)
+    print("Duplicates skipped:", total_skipped)
 
 asyncio.run(main())
