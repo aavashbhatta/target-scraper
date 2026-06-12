@@ -11,6 +11,7 @@ states = [
     "arizona",
     "arkansas",
     "california",
+    "new-york",
     "colorado",
     "florida",
     "georgia",
